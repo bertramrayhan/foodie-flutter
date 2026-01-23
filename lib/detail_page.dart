@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:foodie_flutter/favorite_provider.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-class DetailPage extends StatefulWidget {
+class DetailPage extends ConsumerStatefulWidget {
   const DetailPage({super.key, required this.id});
 
   final String id;
 
   @override
-  State<DetailPage> createState() => DetailPageState();
+  ConsumerState<DetailPage> createState() => DetailPageState();
 }
 
-class DetailPageState extends State<DetailPage> {
+class DetailPageState extends ConsumerState<DetailPage> {
   late Future<RecipeDetail> _recipeDetailFuture;
 
   Future<RecipeDetail> _fetchRecipeDetail(String id) async {
@@ -30,7 +31,6 @@ class DetailPageState extends State<DetailPage> {
         final Map<String, dynamic> recipeDetail = Map<String, dynamic>.from(
           meals[0],
         );
-        print(recipeDetail['idMeal']);
 
         return RecipeDetail.fromJson(recipeDetail);
       } else {
@@ -50,14 +50,24 @@ class DetailPageState extends State<DetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    AsyncValue<List<String>> favoriteRecipes = ref.watch(favoriteProvider);
+
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
         title: Text('Halaman Detail dari id ${widget.id}'),
         actions: [
           IconButton(
-            onPressed: () => print('tes'),
-            icon: Icon(Icons.favorite_border),
+            onPressed: () =>
+                ref.read(favoriteProvider.notifier).toggleFavorite(widget.id),
+            icon: Icon(
+              favoriteRecipes.asData?.value.contains(widget.id) ?? false
+                  ? Icons.favorite
+                  : Icons.favorite_border,
+              color: favoriteRecipes.asData?.value.contains(widget.id) ?? false
+                  ? Colors.pink
+                  : null,
+            ),
           ),
         ],
       ),

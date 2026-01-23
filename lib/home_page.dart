@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:foodie_flutter/favorite_provider.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'detail_page.dart';
 
-class HomePage extends StatefulWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key, required this.title});
 
   final String title;
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends ConsumerState<HomePage> {
   late Future<List<Recipe>> _recipesFuture;
 
   Future<List<Recipe>> _fetchRecipes() async {
@@ -49,6 +51,9 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    AsyncValue<List<String>> asyncFavoriteRecipes = ref.watch(favoriteProvider);
+    List<String> favoriteRecipes = asyncFavoriteRecipes.asData?.value ?? [];
+
     return Scaffold(
       appBar: AppBar(centerTitle: true, title: Text(widget.title)),
       body: FutureBuilder<List<Recipe>>(
@@ -68,7 +73,10 @@ class _HomePageState extends State<HomePage> {
                 final Recipe recipe = recipes[index];
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 15),
-                  child: RecipeCard(recipe: recipe),
+                  child: RecipeCard(
+                    recipe: recipe,
+                    isFavorite: favoriteRecipes.contains(recipe.id),
+                  ),
                 );
               },
             );
@@ -82,15 +90,15 @@ class _HomePageState extends State<HomePage> {
 }
 
 class RecipeCard extends StatelessWidget {
-  const RecipeCard({super.key, required this.recipe});
+  const RecipeCard({super.key, required this.recipe, required this.isFavorite});
 
   final Recipe recipe;
+  final bool isFavorite;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
-        print('Kartu ${recipe.id} ditekan!');
         Navigator.of(context).push(
           MaterialPageRoute(builder: (context) => DetailPage(id: recipe.id)),
         );
@@ -100,14 +108,27 @@ class RecipeCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
-            CachedNetworkImage(
-              imageUrl: recipe.photo,
-              width: double.infinity,
-              height: 180,
-              fit: BoxFit.cover,
-              placeholder: (context, url) =>
-                  const Center(child: CircularProgressIndicator()),
-              errorWidget: (context, url, error) => Text('error: $error'),
+            Stack(
+              children: [
+                CachedNetworkImage(
+                  imageUrl: recipe.photo,
+                  width: double.infinity,
+                  height: 180,
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) =>
+                      const Center(child: CircularProgressIndicator()),
+                  errorWidget: (context, url, error) => Text('error: $error'),
+                ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Icon(
+                    isFavorite ? Icons.favorite : Icons.favorite_border,
+                    size: 30,
+                    color: isFavorite ? Colors.pink : null,
+                  ),
+                ),
+              ],
             ),
             Padding(
               padding: const EdgeInsets.all(20),
